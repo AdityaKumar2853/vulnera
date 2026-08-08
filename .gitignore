@@ -17,3 +17,6 @@ bin/
 *.log
 Thumbs.db
 .DS_Store
+
+# Internal Documentation
+/internal-docs/
