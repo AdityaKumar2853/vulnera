@@ -2,6 +2,7 @@ package com.vulnera.backend.controller;
 
 import com.vulnera.backend.dto.ScanRequestDto;
 import com.vulnera.backend.dto.ScanRunResponseDto;
+import com.vulnera.backend.security.UserPrincipal;
 import com.vulnera.backend.service.ScanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,13 +14,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/scans")
+@RequestMapping
 @Tag(name = "Scan Management", description = "Endpoints for launching SAST analysis runs and checking security findings.")
 public class ScanController {
 
@@ -31,7 +33,7 @@ public class ScanController {
         this.scanService = scanService;
     }
 
-    @PostMapping
+    @PostMapping("/api/scans")
     @Operation(summary = "Launch a local SAST scan", description = "Parses the target Java project directory, executes AST rules, and stores reports.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Scan completed and findings saved successfully"),
@@ -43,7 +45,23 @@ public class ScanController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    @GetMapping
+    @PostMapping("/api/projects/{projectId}/scans")
+    @Operation(summary = "Launch a SAST scan on a project source", description = "Parses the project source directory on disk, executes AST rules, and links the scan results to the project.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Scan completed and linked to project successfully"),
+            @ApiResponse(responseCode = "400", description = "Project source folder not configured or scan failed"),
+            @ApiResponse(responseCode = "404", description = "Specified project ID does not exist")
+    })
+    public ResponseEntity<ScanRunResponseDto> triggerProjectScan(
+            @Parameter(description = "UUID of the project to scan", required = true)
+            @PathVariable UUID projectId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        log.info("REST request to start scan for project ID: {} by user: {}", projectId, userPrincipal.getUsername());
+        ScanRunResponseDto response = scanService.triggerProjectScan(projectId, userPrincipal);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/api/scans")
     @Operation(summary = "List all past scan runs", description = "Retrieves metadata and execution metrics for all previous scan runs.")
     @ApiResponse(responseCode = "200", description = "Scan runs history list retrieved successfully")
     public ResponseEntity<List<ScanRunResponseDto>> getAllScans() {
@@ -52,7 +70,7 @@ public class ScanController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/api/scans/{id}")
     @Operation(summary = "Get detailed scan findings", description = "Retrieves complete metrics and specific taint code path flows by Scan ID.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Scan run detail data returned successfully"),
@@ -66,7 +84,7 @@ public class ScanController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/api/scans/{id}")
     @Operation(summary = "Delete scan history record", description = "Removes the execution logs and related vulnerability entries from the database.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Scan run deleted successfully"),

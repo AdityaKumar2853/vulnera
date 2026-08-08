@@ -25,6 +25,10 @@ public class ScanRun extends AuditModel {
     @Column(name = "total_findings")
     private int totalFindings;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private Project project;
+
     @OneToMany(mappedBy = "scanRun", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Finding> findings = new ArrayList<>();
 
@@ -34,6 +38,14 @@ public class ScanRun extends AuditModel {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public Project getProject() {
+        return project;
+    }
+
+    public void setProject(Project project) {
+        this.project = project;
     }
 
     public String getTargetPath() {

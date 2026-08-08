@@ -4,9 +4,15 @@ import com.vulnera.backend.dto.FindingResponseDto;
 import com.vulnera.backend.dto.ScanRequestDto;
 import com.vulnera.backend.dto.ScanRunResponseDto;
 import com.vulnera.backend.entity.Finding;
+import com.vulnera.backend.entity.Project;
 import com.vulnera.backend.entity.ScanRun;
+import com.vulnera.backend.entity.User;
+import com.vulnera.backend.exception.BadRequestException;
 import com.vulnera.backend.exception.ResourceNotFoundException;
+import com.vulnera.backend.repository.ProjectRepository;
 import com.vulnera.backend.repository.ScanRunRepository;
+import com.vulnera.backend.repository.UserRepository;
+import com.vulnera.backend.security.UserPrincipal;
 import com.vulnera.backend.service.ScanService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,9 +31,16 @@ public class ScanServiceImpl implements ScanService {
     private static final Logger log = LoggerFactory.getLogger(ScanServiceImpl.class);
 
     private final ScanRunRepository scanRunRepository;
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
 
-    public ScanServiceImpl(ScanRunRepository scanRunRepository) {
+    public ScanServiceImpl(
+            ScanRunRepository scanRunRepository,
+            ProjectRepository projectRepository,
+            UserRepository userRepository) {
         this.scanRunRepository = scanRunRepository;
+        this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -40,26 +53,32 @@ public class ScanServiceImpl implements ScanService {
         scanRun.setTotalFilesScanned(12);
         scanRun.setTotalFindings(2);
 
-        Finding mockFinding1 = new Finding();
-        mockFinding1.setRuleId("OWASP-SQLI-01");
-        mockFinding1.setFilePath("src/main/java/com/example/UserService.java");
-        mockFinding1.setStartLine(42);
-        mockFinding1.setEndLine(45);
-        mockFinding1.setMessage("Potential SQL Injection in user query construction");
-        mockFinding1.setSeverity("HIGH");
-        mockFinding1.setExplanation("The parameter 'username' is concatenated directly into the query string, enabling potential malicious SQL input injection.");
+        addMockFindings(scanRun);
 
-        Finding mockFinding2 = new Finding();
-        mockFinding2.setRuleId("OWASP-PATH-02");
-        mockFinding2.setFilePath("src/main/java/com/example/FileServlet.java");
-        mockFinding2.setStartLine(88);
-        mockFinding2.setEndLine(88);
-        mockFinding2.setMessage("Path Traversal via unvalidated file parameter");
-        mockFinding2.setSeverity("MEDIUM");
-        mockFinding2.setExplanation("User controlled file name parameters are not validated or resolved cleanly inside safe target paths.");
+        ScanRun savedScan = scanRunRepository.save(scanRun);
+        return mapToResponseDto(savedScan);
+    }
 
-        scanRun.addFinding(mockFinding1);
-        scanRun.addFinding(mockFinding2);
+    @Override
+    public ScanRunResponseDto triggerProjectScan(UUID projectId, UserPrincipal userPrincipal) {
+        log.info("Triggering project scan for project ID: {} by user: {}", projectId, userPrincipal.getUsername());
+        User user = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Project project = projectRepository.findByUserAndId(user, projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + projectId));
+
+        if (project.getSourcePath() == null || project.getSourcePath().isBlank()) {
+            throw new BadRequestException("Cannot trigger scan: No directory path or Git/ZIP sources have been registered for this project.");
+        }
+
+        ScanRun scanRun = new ScanRun();
+        scanRun.setTargetPath(project.getSourcePath());
+        scanRun.setStatus("SUCCESS");
+        scanRun.setTotalFilesScanned(24); // Mock count
+        scanRun.setTotalFindings(2);
+        scanRun.setProject(project);
+
+        addMockFindings(scanRun);
 
         ScanRun savedScan = scanRunRepository.save(scanRun);
         return mapToResponseDto(savedScan);
@@ -90,6 +109,29 @@ public class ScanServiceImpl implements ScanService {
             throw new ResourceNotFoundException("Scan run not found with id: " + id);
         }
         scanRunRepository.deleteById(id);
+    }
+
+    private void addMockFindings(ScanRun scanRun) {
+        Finding mockFinding1 = new Finding();
+        mockFinding1.setRuleId("OWASP-SQLI-01");
+        mockFinding1.setFilePath("src/main/java/com/example/UserService.java");
+        mockFinding1.setStartLine(42);
+        mockFinding1.setEndLine(45);
+        mockFinding1.setMessage("Potential SQL Injection in user query construction");
+        mockFinding1.setSeverity("HIGH");
+        mockFinding1.setExplanation("The parameter 'username' is concatenated directly into the query string, enabling potential malicious SQL input injection.");
+
+        Finding mockFinding2 = new Finding();
+        mockFinding2.setRuleId("OWASP-PATH-02");
+        mockFinding2.setFilePath("src/main/java/com/example/FileServlet.java");
+        mockFinding2.setStartLine(88);
+        mockFinding2.setEndLine(88);
+        mockFinding2.setMessage("Path Traversal via unvalidated file parameter");
+        mockFinding2.setSeverity("MEDIUM");
+        mockFinding2.setExplanation("User controlled file name parameters are not validated or resolved cleanly inside safe target paths.");
+
+        scanRun.addFinding(mockFinding1);
+        scanRun.addFinding(mockFinding2);
     }
 
     private ScanRunResponseDto mapToResponseDto(ScanRun entity) {

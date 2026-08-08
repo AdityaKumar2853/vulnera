@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public interface ScanService {
     ScanRunResponseDto triggerScan(ScanRequestDto request);
+    ScanRunResponseDto triggerProjectScan(UUID projectId, com.vulnera.backend.security.UserPrincipal userPrincipal);
     List<ScanRunResponseDto> getAllScans();
     ScanRunResponseDto getScanById(UUID id);
     void deleteScan(UUID id);
