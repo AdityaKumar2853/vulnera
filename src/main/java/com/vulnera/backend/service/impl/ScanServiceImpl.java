@@ -14,11 +14,14 @@ import com.vulnera.backend.repository.ScanRunRepository;
 import com.vulnera.backend.repository.UserRepository;
 import com.vulnera.backend.security.UserPrincipal;
 import com.vulnera.backend.service.ScanService;
+import com.vulnera.scanner.ScannerEngine;
+import com.vulnera.scanner.model.ScannerFinding;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,27 +36,43 @@ public class ScanServiceImpl implements ScanService {
     private final ScanRunRepository scanRunRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ScannerEngine scannerEngine;
 
     public ScanServiceImpl(
             ScanRunRepository scanRunRepository,
             ProjectRepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ScannerEngine scannerEngine) {
         this.scanRunRepository = scanRunRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.scannerEngine = scannerEngine;
     }
 
     @Override
     public ScanRunResponseDto triggerScan(ScanRequestDto request) {
-        log.info("Triggering scan for target path: {}", request.getTargetPath());
+        log.info("Triggering directory scan for target path: {}", request.getTargetPath());
+
+        File targetDir = new File(request.getTargetPath());
+        if (!targetDir.exists() || !targetDir.isDirectory()) {
+            throw new BadRequestException("Target path is invalid, does not exist or is not a directory: " + request.getTargetPath());
+        }
+
+        List<ScannerFinding> scannerFindings = scannerEngine.scanDirectory(targetDir);
+        log.info("Scan completed. Found {} vulnerabilities structurally", scannerFindings.size());
+
+        int javaFilesCount = countJavaFiles(targetDir);
 
         ScanRun scanRun = new ScanRun();
         scanRun.setTargetPath(request.getTargetPath());
         scanRun.setStatus("SUCCESS");
-        scanRun.setTotalFilesScanned(12);
-        scanRun.setTotalFindings(2);
+        scanRun.setTotalFilesScanned(javaFilesCount);
+        scanRun.setTotalFindings(scannerFindings.size());
 
-        addMockFindings(scanRun);
+        for (ScannerFinding sf : scannerFindings) {
+            Finding finding = mapToJpaFinding(sf);
+            scanRun.addFinding(finding);
+        }
 
         ScanRun savedScan = scanRunRepository.save(scanRun);
         return mapToResponseDto(savedScan);
@@ -71,14 +90,27 @@ public class ScanServiceImpl implements ScanService {
             throw new BadRequestException("Cannot trigger scan: No directory path or Git/ZIP sources have been registered for this project.");
         }
 
+        File targetDir = new File(project.getSourcePath());
+        if (!targetDir.exists() || !targetDir.isDirectory()) {
+            throw new BadRequestException("Project source folder path does not exist on disk: " + project.getSourcePath());
+        }
+
+        List<ScannerFinding> scannerFindings = scannerEngine.scanDirectory(targetDir);
+        log.info("Scan completed. Found {} vulnerabilities in project codebase", scannerFindings.size());
+
+        int javaFilesCount = countJavaFiles(targetDir);
+
         ScanRun scanRun = new ScanRun();
         scanRun.setTargetPath(project.getSourcePath());
         scanRun.setStatus("SUCCESS");
-        scanRun.setTotalFilesScanned(24); // Mock count
-        scanRun.setTotalFindings(2);
+        scanRun.setTotalFilesScanned(javaFilesCount);
+        scanRun.setTotalFindings(scannerFindings.size());
         scanRun.setProject(project);
 
-        addMockFindings(scanRun);
+        for (ScannerFinding sf : scannerFindings) {
+            Finding finding = mapToJpaFinding(sf);
+            scanRun.addFinding(finding);
+        }
 
         ScanRun savedScan = scanRunRepository.save(scanRun);
         return mapToResponseDto(savedScan);
@@ -111,27 +143,30 @@ public class ScanServiceImpl implements ScanService {
         scanRunRepository.deleteById(id);
     }
 
-    private void addMockFindings(ScanRun scanRun) {
-        Finding mockFinding1 = new Finding();
-        mockFinding1.setRuleId("OWASP-SQLI-01");
-        mockFinding1.setFilePath("src/main/java/com/example/UserService.java");
-        mockFinding1.setStartLine(42);
-        mockFinding1.setEndLine(45);
-        mockFinding1.setMessage("Potential SQL Injection in user query construction");
-        mockFinding1.setSeverity("HIGH");
-        mockFinding1.setExplanation("The parameter 'username' is concatenated directly into the query string, enabling potential malicious SQL input injection.");
+    private int countJavaFiles(File dir) {
+        int count = 0;
+        File[] list = dir.listFiles();
+        if (list == null) return 0;
+        for (File f : list) {
+            if (f.isDirectory()) {
+                count += countJavaFiles(f);
+            } else if (f.getName().endsWith(".java")) {
+                count++;
+            }
+        }
+        return count;
+    }
 
-        Finding mockFinding2 = new Finding();
-        mockFinding2.setRuleId("OWASP-PATH-02");
-        mockFinding2.setFilePath("src/main/java/com/example/FileServlet.java");
-        mockFinding2.setStartLine(88);
-        mockFinding2.setEndLine(88);
-        mockFinding2.setMessage("Path Traversal via unvalidated file parameter");
-        mockFinding2.setSeverity("MEDIUM");
-        mockFinding2.setExplanation("User controlled file name parameters are not validated or resolved cleanly inside safe target paths.");
-
-        scanRun.addFinding(mockFinding1);
-        scanRun.addFinding(mockFinding2);
+    private Finding mapToJpaFinding(ScannerFinding sf) {
+        Finding finding = new Finding();
+        finding.setRuleId(sf.ruleId());
+        finding.setFilePath(sf.filePath());
+        finding.setStartLine(sf.startLine());
+        finding.setEndLine(sf.endLine());
+        finding.setMessage(sf.message());
+        finding.setSeverity(sf.severity());
+        finding.setExplanation(sf.explanation());
+        return finding;
     }
 
     private ScanRunResponseDto mapToResponseDto(ScanRun entity) {
