@@ -13,7 +13,7 @@ public abstract class BaseVisitorRule extends VoidVisitorAdapter<Void> implement
     protected File currentFile;
 
     @Override
-    public synchronized List<ScannerFinding> evaluate(CompilationUnit ast, File file) {
+    public synchronized List<ScannerFinding> scan(CompilationUnit ast, File file) {
         this.findings = new ArrayList<>();
         this.currentFile = file;
         ast.accept(this, null);

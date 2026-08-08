@@ -9,23 +9,48 @@ import com.vulnera.scanner.rule.BaseVisitorRule;
 public class SqlInjectionRule extends BaseVisitorRule {
 
     @Override
-    public String getId() {
+    public String id() {
         return "OWASP-SQLI-01";
     }
 
     @Override
-    public String getName() {
+    public String name() {
         return "SQL Injection via Concatenation";
     }
 
     @Override
-    public String getDescription() {
-        return "Detects variables concatenated directly into SQL execution parameters, creating injection vulnerabilities.";
+    public String severity() {
+        return "HIGH";
     }
 
     @Override
-    public String getSeverity() {
-        return "HIGH";
+    public String description() {
+        return "Detects variables concatenated directly into SQL execution parameters, creating SQL injection vulnerabilities.";
+    }
+
+    @Override
+    public String owasp() {
+        return "A03:2021-Injection";
+    }
+
+    @Override
+    public String cwe() {
+        return "CWE-89";
+    }
+
+    @Override
+    public String remediation() {
+        return "Verify that user inputs are parameterized. Instead of concatenating variables, use java.sql.PreparedStatement query parameter bindings (e.g. '?').";
+    }
+
+    @Override
+    public String examples() {
+        return "Vulnerable:\n" +
+                "stmt.executeQuery(\"SELECT * FROM users WHERE name = '\" + user + \"'\");\n\n" +
+                "Secure:\n" +
+                "PreparedStatement pstmt = conn.prepareStatement(\"SELECT * FROM users WHERE name = ?\");\n" +
+                "pstmt.setString(1, user);\n" +
+                "pstmt.executeQuery();";
     }
 
     @Override
@@ -39,13 +64,13 @@ public class SqlInjectionRule extends BaseVisitorRule {
                 if (isDynamicExpression(sqlExpr)) {
                     int line = n.getBegin().map(pos -> pos.line).orElse(-1);
                     findings.add(new ScannerFinding(
-                            getId(),
+                            id(),
                             "Potential SQL Injection: Dynamic SQL query parameter constructed via concatenation.",
-                            getSeverity(),
+                            severity(),
                             currentFile.getAbsolutePath().replace("\\", "/"),
                             line,
                             line,
-                            "Verify that user inputs are parameterized. Instead of concatenating variables, use java.sql.PreparedStatement query parameter bindings (e.g. '?')."
+                            remediation()
                     ));
                 }
             }

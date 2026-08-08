@@ -1,0 +1,9 @@
+com.vulnera.scanner.rule.impl.SqlInjectionRule
+com.vulnera.scanner.rule.impl.CommandInjectionRule
+com.vulnera.scanner.rule.impl.PathTraversalRule
+com.vulnera.scanner.rule.impl.XmlInjectionRule
+com.vulnera.scanner.rule.impl.XxeRule
+com.vulnera.scanner.rule.impl.HardcodedSecretsRule
+com.vulnera.scanner.rule.impl.WeakCryptoRule
+com.vulnera.scanner.rule.impl.WeakRandomRule
+com.vulnera.scanner.rule.impl.UnsafeDeserializationRule

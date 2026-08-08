@@ -5,9 +5,6 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.vulnera.scanner.ScannerEngine;
 import com.vulnera.scanner.model.ScannerFinding;
 import com.vulnera.scanner.rule.Rule;
-import com.vulnera.scanner.rule.impl.CommandInjectionRule;
-import com.vulnera.scanner.rule.impl.PathTraversalRule;
-import com.vulnera.scanner.rule.impl.SqlInjectionRule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -29,9 +27,11 @@ public class JavaParserScannerEngine implements ScannerEngine {
 
     public JavaParserScannerEngine() {
         this.rules = new ArrayList<>();
-        this.rules.add(new SqlInjectionRule());
-        this.rules.add(new CommandInjectionRule());
-        this.rules.add(new PathTraversalRule());
+        ServiceLoader<Rule> loader = ServiceLoader.load(Rule.class);
+        for (Rule rule : loader) {
+            this.rules.add(rule);
+        }
+        log.info("Initialized Scanner Engine with {} pluggable rules", this.rules.size());
     }
 
     public JavaParserScannerEngine(List<Rule> customRules) {
@@ -82,7 +82,7 @@ public class JavaParserScannerEngine implements ScannerEngine {
         try {
             CompilationUnit cu = StaticJavaParser.parse(file);
             for (Rule rule : rules) {
-                findings.addAll(rule.evaluate(cu, file));
+                findings.addAll(rule.scan(cu, file));
             }
         } catch (FileNotFoundException e) {
             log.error("Java source file not found: {}", file.getAbsolutePath(), e);

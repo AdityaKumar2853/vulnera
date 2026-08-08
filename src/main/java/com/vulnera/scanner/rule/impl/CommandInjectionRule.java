@@ -10,23 +10,47 @@ import com.vulnera.scanner.rule.BaseVisitorRule;
 public class CommandInjectionRule extends BaseVisitorRule {
 
     @Override
-    public String getId() {
+    public String id() {
         return "OWASP-COMMAND-01";
     }
 
     @Override
-    public String getName() {
+    public String name() {
         return "Command Injection via Unsanitized Parameters";
     }
 
     @Override
-    public String getDescription() {
+    public String severity() {
+        return "CRITICAL";
+    }
+
+    @Override
+    public String description() {
         return "Detects variables or method calls passed directly into process execution commands, opening OS injection vectors.";
     }
 
     @Override
-    public String getSeverity() {
-        return "CRITICAL";
+    public String owasp() {
+        return "A03:2021-Injection";
+    }
+
+    @Override
+    public String cwe() {
+        return "CWE-78";
+    }
+
+    @Override
+    public String remediation() {
+        return "Avoid executing OS commands using raw string concatenation. Instead, pass command arguments as separate array/list entries using ProcessBuilder constructor arguments.";
+    }
+
+    @Override
+    public String examples() {
+        return "Vulnerable:\n" +
+                "Runtime.getRuntime().exec(\"ping \" + parameter);\n\n" +
+                "Secure:\n" +
+                "ProcessBuilder pb = new ProcessBuilder(\"ping\", parameter);\n" +
+                "pb.start();";
     }
 
     @Override
@@ -40,13 +64,13 @@ public class CommandInjectionRule extends BaseVisitorRule {
                 if (isDynamicExpression(cmdExpr)) {
                     int line = n.getBegin().map(pos -> pos.line).orElse(-1);
                     findings.add(new ScannerFinding(
-                            getId(),
+                            id(),
                             "Potential Command Injection: Process execution string constructed dynamically via concatenation.",
-                            getSeverity(),
+                            severity(),
                             currentFile.getAbsolutePath().replace("\\", "/"),
                             line,
                             line,
-                            "Avoid executing OS commands using raw string concatenation. Instead, pass command arguments as separate array/list entries using ProcessBuilder constructor arguments."
+                            remediation()
                     ));
                 }
             }
@@ -64,13 +88,13 @@ public class CommandInjectionRule extends BaseVisitorRule {
                     if (isDynamicExpression(expr) || isVariableOrMethodCall(expr)) {
                         int line = n.getBegin().map(pos -> pos.line).orElse(-1);
                         findings.add(new ScannerFinding(
-                                getId(),
+                                id(),
                                 "Potential Command Injection: ProcessBuilder constructed with dynamic arguments.",
-                                getSeverity(),
+                                severity(),
                                 currentFile.getAbsolutePath().replace("\\", "/"),
                                 line,
                                 line,
-                                "Ensure that arguments passed to ProcessBuilder do not contain unvalidated user inputs."
+                                remediation()
                         ));
                         break;
                     }

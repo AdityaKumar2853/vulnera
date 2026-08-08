@@ -7,9 +7,13 @@ import java.io.File;
 import java.util.List;
 
 public interface Rule {
-    String getId();
-    String getName();
-    String getDescription();
-    String getSeverity();
-    List<ScannerFinding> evaluate(CompilationUnit ast, File file);
+    String id();
+    String name();
+    String severity();
+    String description();
+    String owasp();
+    String cwe();
+    String remediation();
+    String examples();
+    List<ScannerFinding> scan(CompilationUnit ast, File file);
 }
