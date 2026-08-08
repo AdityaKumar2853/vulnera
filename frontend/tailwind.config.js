@@ -7,11 +7,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        dark: {
-          950: '#030712',
-          900: '#0f172a',
-          800: '#1e293b',
-          700: '#334155',
+        slate: {
+          950: '#1E1E1E', // Main Background
+          900: '#181818', // Sidebar, Header, Card backgrounds
+          800: '#2D2D2D', // Thin borders
+          700: '#3C3C3C', // Light boundaries / Active border
+          600: '#5A5A5A',
+          500: '#858585',
+          400: '#A6A6A6',
+          300: '#CCCCCC',
+          200: '#D4D4D4', // Standard Text
+          100: '#E0E0E0',
+        },
+        emerald: {
+          600: '#1084E3', // Hover blue accent
+          500: '#0078D4', // Accent Blue
+          400: '#0078D4',
         }
       }
     },

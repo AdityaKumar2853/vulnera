@@ -15,8 +15,7 @@ import {
   Clock, 
   Eye, 
   Code,
-  Search,
-  BookOpen
+  Search
 } from 'lucide-react';
 
 interface Finding {
@@ -141,6 +140,31 @@ export const ProjectDetails: React.FC = () => {
     } finally {
       setScanning(false);
     }
+  };
+
+  const handleEditorBeforeMount = (monaco: Monaco) => {
+    monaco.editor.defineTheme('dark-modern', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '6a9955', fontStyle: 'italic' },
+        { token: 'keyword', foreground: '569cd6' },
+        { token: 'string', foreground: 'ce9178' },
+        { token: 'number', foreground: 'b5cea8' },
+        { token: 'type', foreground: '4ec9b0' },
+        { token: 'class', foreground: '4ec9b0' },
+        { token: 'function', foreground: 'dcdcaa' },
+        { token: 'variable', foreground: '9cdcfe' },
+      ],
+      colors: {
+        'editor.background': '#1f1f1f',
+        'editor.foreground': '#cccccc',
+        'editor.lineHighlightBackground': '#2d2d2d',
+        'editorLineNumber.foreground': '#858585',
+        'editorLineNumber.activeForeground': '#c6c6c6',
+        'editor.selectionBackground': '#264f78',
+      }
+    });
   };
 
   const handleEditorDidMount = (editor: any, monaco: Monaco) => {
@@ -352,40 +376,37 @@ export const ProjectDetails: React.FC = () => {
                         ))
                       )}
                     </div>
-
                     {/* Details and Visual panel */}
                     <div className="space-y-6">
                       {selectedFinding ? (
                         <>
                           {/* Tabs selector */}
-                          <div className="bg-slate-900 border border-slate-800 rounded-xl p-1.5 flex gap-2">
+                          <div className="border-b border-slate-800 flex gap-6 px-1 mb-2">
                             <button
                               onClick={() => setInspectorTab('code')}
-                              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                              className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
                                 inspectorTab === 'code'
-                                  ? 'bg-slate-800 text-slate-100'
-                                  : 'text-slate-500 hover:text-slate-300'
+                                  ? 'border-emerald-500 text-slate-100'
+                                  : 'border-transparent text-slate-500 hover:text-slate-300'
                               }`}
                             >
-                              <BookOpen className="h-4 w-4" />
                               <span>Code Viewer</span>
                             </button>
                             <button
                               onClick={() => setInspectorTab('flow')}
-                              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                              className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
                                 inspectorTab === 'flow'
-                                  ? 'bg-slate-800 text-slate-100'
-                                  : 'text-slate-500 hover:text-slate-300'
+                                  ? 'border-emerald-500 text-slate-100'
+                                  : 'border-transparent text-slate-500 hover:text-slate-300'
                               }`}
                             >
-                              <Play className="h-4 w-4" />
                               <span>Flow Graph</span>
                             </button>
                           </div>
 
                           {/* Tab Content 1: Code Viewer */}
                           {inspectorTab === 'code' && (
-                            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg space-y-4">
+                            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
                               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                                 <Code className="h-4 w-4 text-emerald-400" />
                                 <span>Source Inspector</span>
@@ -401,15 +422,23 @@ export const ProjectDetails: React.FC = () => {
                                     key={selectedFinding.id} // Forces re-mount to trigger auto-scroll
                                     height="100%"
                                     defaultLanguage="java"
-                                    theme="vs-dark"
+                                    theme="dark-modern"
                                     value={fileContent}
+                                    beforeMount={handleEditorBeforeMount}
                                     onMount={handleEditorDidMount}
                                     options={{
                                       readOnly: true,
                                       minimap: { enabled: false },
                                       lineNumbers: 'on',
                                       scrollBeyondLastLine: false,
-                                      fontSize: 12,
+                                      fontSize: 15,
+                                      lineHeight: 24,
+                                      fontFamily: "'Geist Mono', Consolas, monospace",
+                                      fontLigatures: true,
+                                      stickyScroll: { enabled: true },
+                                      bracketPairColorization: { enabled: true },
+                                      guides: { indentation: true },
+                                      smoothScrolling: true,
                                     }}
                                   />
                                 )}

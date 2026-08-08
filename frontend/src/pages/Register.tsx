@@ -48,23 +48,20 @@ export const Register: React.FC = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-emerald-500/5 blur-3xl"></div>
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-96 h-96 rounded-full bg-violet-500/5 blur-3xl"></div>
-
       <div className="w-full max-w-md space-y-8 z-10">
         <div className="flex flex-col items-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-900 text-emerald-500 border border-slate-800">
             <ShieldCheck className="h-8 w-8" />
           </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold tracking-tight text-slate-100 font-mono">
+          <h2 className="mt-6 text-center text-2xl font-bold tracking-tight text-slate-100 font-mono">
             VULNERA
           </h2>
-          <p className="mt-2 text-center text-sm text-slate-500">
+          <p className="mt-2 text-center text-xs text-slate-500">
             Create an account to join the SAST platform
           </p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 shadow-lg">
           {error && (
             <div className="mb-6 flex items-center gap-3 rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-400">
               <AlertTriangle className="h-5 w-5 shrink-0" />
@@ -81,7 +78,7 @@ export const Register: React.FC = () => {
 
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="username" className="block text-sm font-semibold text-slate-400">
+              <label htmlFor="username" className="block text-xs font-semibold text-slate-400">
                 Username
               </label>
               <input
@@ -90,13 +87,13 @@ export const Register: React.FC = () => {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-slate-100 placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-medium"
+                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2.5 text-slate-100 placeholder-slate-600 focus:border-slate-700 focus:outline-none transition-all font-semibold text-sm"
                 placeholder="Choose a username"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-slate-400">
+              <label htmlFor="email" className="block text-xs font-semibold text-slate-400">
                 Email Address
               </label>
               <input
@@ -105,13 +102,13 @@ export const Register: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-slate-100 placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-medium"
+                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2.5 text-slate-100 placeholder-slate-600 focus:border-slate-700 focus:outline-none transition-all font-semibold text-sm"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-semibold text-slate-400">
+              <label htmlFor="password" className="block text-xs font-semibold text-slate-400">
                 Password
               </label>
               <input
@@ -120,7 +117,7 @@ export const Register: React.FC = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-slate-100 placeholder-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-medium"
+                className="mt-1 block w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2.5 text-slate-100 placeholder-slate-600 focus:border-slate-700 focus:outline-none transition-all font-semibold text-sm"
                 placeholder="At least 6 characters"
               />
             </div>
@@ -128,7 +125,7 @@ export const Register: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="relative flex w-full justify-center rounded-lg border border-transparent bg-emerald-500 hover:bg-emerald-600 px-4 py-3 text-sm font-bold text-slate-950 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-950 disabled:opacity-50 cursor-pointer shadow-lg shadow-emerald-500/10"
+              className="relative flex w-full justify-center rounded-lg bg-emerald-500 hover:bg-emerald-600 px-4 py-2.5 text-sm font-bold text-slate-950 transition-all disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-950 border-t-transparent"></div>
@@ -138,7 +135,7 @@ export const Register: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-slate-500">
+          <div className="mt-6 text-center text-xs text-slate-500">
             Already have an account?{' '}
             <Link to="/login" className="font-semibold text-emerald-400 hover:text-emerald-500 transition-colors">
               Sign In here

@@ -180,7 +180,7 @@ export const Projects: React.FC = () => {
             </div>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 px-4 py-2.5 rounded-lg text-sm font-bold text-slate-950 shadow-md shadow-emerald-500/10 cursor-pointer"
+              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 px-4 py-2.5 rounded-lg text-sm font-bold text-slate-950 cursor-pointer"
             >
               <FolderPlus className="h-4.5 w-4.5" />
               <span>New Project</span>
@@ -196,7 +196,7 @@ export const Projects: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {projects.map((project) => (
-                <div key={project.id} className="bg-slate-900 border border-slate-800 hover:border-slate-700/80 rounded-xl p-6 flex flex-col justify-between shadow-md transition-all duration-150 relative group">
+                <div key={project.id} className="bg-slate-900 border border-slate-800 hover:border-slate-700/80 rounded-xl p-6 flex flex-col justify-between transition-all duration-150 relative group">
                   <div>
                     <div className="flex justify-between items-start mb-4">
                       <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider font-mono ${
@@ -260,7 +260,7 @@ export const Projects: React.FC = () => {
 
           {showCreateModal && (
             <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md shadow-2xl relative">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md relative">
                 <h3 className="text-lg font-bold text-slate-100 mb-2">Initialize New Project</h3>
                 <p className="text-xs text-slate-500 mb-6">Give your project container a name. You can configure the directory sources afterwards.</p>
 
@@ -288,7 +288,7 @@ export const Projects: React.FC = () => {
                     <button
                       type="submit"
                       disabled={actionLoading}
-                      className="bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-bold text-slate-950 rounded-lg shadow-md"
+                      className="bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-bold text-slate-950 rounded-lg"
                     >
                       Initialize
                     </button>
@@ -300,7 +300,7 @@ export const Projects: React.FC = () => {
 
           {activeProject && (
             <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-lg shadow-2xl relative">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-lg relative">
                 <h3 className="text-lg font-bold text-slate-100 mb-2">Configure Project Source</h3>
                 <p className="text-xs text-slate-500 mb-6">Select a connection source to bind code files for project: <span className="font-bold text-slate-300">"{activeProject.name}"</span></p>
 

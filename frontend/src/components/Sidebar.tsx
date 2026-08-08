@@ -29,7 +29,7 @@ export const Sidebar: React.FC = () => {
   return (
     <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-screen text-slate-400">
       <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800 bg-slate-950/40">
-        <ShieldAlert className="h-8 w-8 text-emerald-500 animate-pulse" />
+        <ShieldAlert className="h-6 w-6 text-emerald-500" />
         <span className="text-xl font-bold tracking-wider text-slate-100 font-mono">VULNERA</span>
       </div>
 
@@ -39,10 +39,10 @@ export const Sidebar: React.FC = () => {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-all duration-150 ${
+              `flex items-center gap-3 px-4 py-3 rounded-lg font-semibold transition-colors duration-150 ${
                 isActive
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                  : 'hover:bg-slate-800/60 hover:text-slate-200 border border-transparent'
+                  ? 'bg-slate-800 text-slate-100 border border-slate-700'
+                  : 'hover:bg-slate-800/40 hover:text-slate-200 border border-transparent'
               }`
             }
           >
