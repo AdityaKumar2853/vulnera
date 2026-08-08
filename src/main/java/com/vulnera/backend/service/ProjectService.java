@@ -15,5 +15,6 @@ public interface ProjectService {
     ProjectResponseDto registerLocalFolder(UUID id, LocalRegisterRequestDto request, UserPrincipal userPrincipal);
     ProjectResponseDto cloneGitRepository(UUID id, CloneRequestDto request, UserPrincipal userPrincipal);
     ProjectResponseDto uploadZip(UUID id, MultipartFile file, UserPrincipal userPrincipal);
+    String getFileContent(UUID id, String filePath, UserPrincipal userPrincipal);
     void deleteProject(UUID id, UserPrincipal userPrincipal);
 }

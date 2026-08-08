@@ -140,6 +140,23 @@ public class ProjectController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/{id}/file-content")
+    @Operation(summary = "Get file content", description = "Reads a source file content within the project repository context securely.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "File content retrieved successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid file path, path traversal attempt, or read error"),
+            @ApiResponse(responseCode = "404", description = "Project or file not found")
+    })
+    public ResponseEntity<String> getFileContent(
+            @Parameter(description = "UUID of the project", required = true)
+            @PathVariable UUID id,
+            @RequestParam("filePath") String filePath,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        log.info("REST request to fetch file content for path: {} in project ID: {}", filePath, id);
+        String content = projectService.getFileContent(id, filePath, userPrincipal);
+        return ResponseEntity.ok(content);
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a project", description = "Removes the project record, its scan history, and cleans up any downloaded/extracted disk storage.")
     @ApiResponses(value = {

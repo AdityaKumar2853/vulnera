@@ -261,4 +261,31 @@ public class ProjectServiceImpl implements ProjectService {
         }
         return dto;
     }
+
+    @Override
+    public String getFileContent(UUID id, String filePath, UserPrincipal userPrincipal) {
+        log.info("Reading file content for project ID: {} path: {}", id, filePath);
+        Project project = getProjectEntity(id, userPrincipal);
+        if (project.getSourcePath() == null) {
+            throw new BadRequestException("Project source path is not configured.");
+        }
+        
+        Path projectRoot = Paths.get(project.getSourcePath()).normalize();
+        Path targetFile = projectRoot.resolve(filePath).normalize();
+        
+        if (!targetFile.startsWith(projectRoot)) {
+            throw new BadRequestException("Access denied: File path is outside of project directory.");
+        }
+        
+        if (!Files.exists(targetFile) || !Files.isRegularFile(targetFile)) {
+            throw new ResourceNotFoundException("File not found or is not a regular file: " + filePath);
+        }
+        
+        try {
+            return Files.readString(targetFile);
+        } catch (IOException e) {
+            log.error("Failed to read file content for path: {}", targetFile, e);
+            throw new BadRequestException("Failed to read file content: " + e.getMessage());
+        }
+    }
 }

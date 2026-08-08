@@ -3,6 +3,9 @@ import { useParams, Link } from 'react-router-dom';
 import { Sidebar } from '../components/Sidebar';
 import { Header } from '../components/Header';
 import api from '../services/api';
+import { VulnerabilityFlowGraph } from '../components/VulnerabilityFlowGraph';
+import Editor from '@monaco-editor/react';
+import type { Monaco } from '@monaco-editor/react';
 import { 
   Play, 
   ArrowLeft, 
@@ -11,7 +14,9 @@ import {
   AlertTriangle, 
   Clock, 
   Eye, 
-  Code 
+  Code,
+  Search,
+  BookOpen
 } from 'lucide-react';
 
 interface Finding {
@@ -56,6 +61,12 @@ export const ProjectDetails: React.FC = () => {
   const [selectedScan, setSelectedScan] = useState<ScanRun | null>(null);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Inspector tabs: 'code' or 'flow'
+  const [inspectorTab, setInspectorTab] = useState<'code' | 'flow'>('code');
+  const [fileContent, setFileContent] = useState<string>('');
+  const [fileLoading, setFileLoading] = useState(false);
 
   const fetchProjectDetails = async (selectLatestScan = false) => {
     try {
@@ -85,6 +96,25 @@ export const ProjectDetails: React.FC = () => {
     fetchProjectDetails();
   }, [id]);
 
+  // Fetch file content when selected finding changes
+  useEffect(() => {
+    const fetchFile = async () => {
+      if (!selectedFinding) return;
+      setFileLoading(true);
+      try {
+        const res = await api.get(`/api/projects/${id}/file-content`, {
+          params: { filePath: selectedFinding.filePath }
+        });
+        setFileContent(res.data);
+      } catch (err) {
+        setFileContent('// Failed to read source file from server filesystem.');
+      } finally {
+        setFileLoading(false);
+      }
+    };
+    fetchFile();
+  }, [selectedFinding, id]);
+
   const handleSelectScan = async (scanId: string) => {
     setLoading(true);
     try {
@@ -113,6 +143,28 @@ export const ProjectDetails: React.FC = () => {
     }
   };
 
+  const handleEditorDidMount = (editor: any, monaco: Monaco) => {
+    if (selectedFinding) {
+      editor.revealLineInCenter(selectedFinding.startLine);
+      
+      // Add custom line highlights inside editor
+      editor.deltaDecorations([], [
+        {
+          range: new monaco.Range(
+            selectedFinding.startLine,
+            1,
+            selectedFinding.endLine,
+            100
+          ),
+          options: {
+            isWholeLine: true,
+            className: 'bg-rose-500/20 border-l-4 border-rose-500',
+          }
+        }
+      ]);
+    }
+  };
+
   if (loading && !project) {
     return (
       <div className="flex h-screen bg-slate-950">
@@ -131,20 +183,19 @@ export const ProjectDetails: React.FC = () => {
   }
 
   const findings = selectedScan?.findings || [];
-  const filteredFindings = findings.filter(f => {
-    if (severityFilter === 'ALL') return true;
-    return f.severity === severityFilter;
-  });
+  const filteredFindings = findings
+    .filter(f => severityFilter === 'ALL' || f.severity === severityFilter)
+    .filter(f => f.message.toLowerCase().includes(searchTerm.toLowerCase()) || f.ruleId.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden">
+    <div className="flex h-screen bg-slate-950 overflow-hidden font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-y-auto">
         <Header title={project?.name || 'Project Details'} />
 
         <main className="p-8 space-y-8">
           <div className="flex items-center justify-between">
-            <Link to="/projects" className="flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors">
+            <Link to="/projects" className="flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-300 transition-colors font-mono">
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Projects</span>
             </Link>
@@ -183,8 +234,9 @@ export const ProjectDetails: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            {/* Scan History sidebar */}
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg space-y-4">
-              <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2 font-mono">
                 <Clock className="h-4 w-4 text-emerald-400" />
                 <span>Scan History</span>
               </h3>
@@ -222,21 +274,33 @@ export const ProjectDetails: React.FC = () => {
               )}
             </div>
 
+            {/* Main content grid */}
             <div className="lg:col-span-3 space-y-6">
               {selectedScan ? (
                 <div className="space-y-6">
+                  {/* Filters Header toolbar */}
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
                     <div>
-                      <h3 className="text-md font-bold text-slate-100 font-mono">Scan Result Detail</h3>
+                      <h3 className="text-md font-bold text-slate-100 font-mono">Scan Result Findings</h3>
                       <p className="text-xs text-slate-500 font-mono mt-1">ID: {selectedScan.id}</p>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400 font-semibold">Severity:</span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="relative">
+                        <Search className="h-4 w-4 text-slate-500 absolute left-3 top-2.5" />
+                        <input
+                          type="text"
+                          placeholder="Search findings..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-4 py-1.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none placeholder-slate-600 font-semibold"
+                        />
+                      </div>
+
                       <select
                         value={severityFilter}
                         onChange={(e) => setSeverityFilter(e.target.value)}
-                        className="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-300 focus:border-emerald-500 focus:outline-none font-semibold"
+                        className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:border-emerald-500 focus:outline-none font-semibold"
                       >
                         <option value="ALL">All Severities</option>
                         <option value="CRITICAL">Critical</option>
@@ -248,6 +312,7 @@ export const ProjectDetails: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    {/* Findings list */}
                     <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
                       {filteredFindings.length === 0 ? (
                         <div className="bg-slate-900/40 border border-dashed border-slate-800 rounded-xl p-8 text-center text-slate-500">
@@ -259,10 +324,13 @@ export const ProjectDetails: React.FC = () => {
                         filteredFindings.map((finding) => (
                           <button
                             key={finding.id}
-                            onClick={() => setSelectedFinding(finding)}
+                            onClick={() => {
+                              setSelectedFinding(finding);
+                              setInspectorTab('code');
+                            }}
                             className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
                               selectedFinding?.id === finding.id
-                                ? 'border-emerald-500 bg-emerald-500/5'
+                                ? 'border-emerald-500 bg-emerald-500/5 shadow-md shadow-emerald-500/5'
                                 : 'border-slate-800 hover:border-slate-700 bg-slate-900'
                             }`}
                           >
@@ -285,52 +353,103 @@ export const ProjectDetails: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg min-h-[300px]">
+                    {/* Details and Visual panel */}
+                    <div className="space-y-6">
                       {selectedFinding ? (
-                        <div className="space-y-6">
-                          <div>
-                            <div className="flex justify-between items-center mb-2">
-                              <span className="text-xs font-mono font-bold text-slate-400">{selectedFinding.ruleId}</span>
-                              <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-                                selectedFinding.severity === 'CRITICAL' ? 'bg-rose-600/10 text-rose-500' :
-                                selectedFinding.severity === 'HIGH' ? 'bg-rose-500/10 text-rose-400' :
-                                selectedFinding.severity === 'MEDIUM' ? 'bg-amber-500/10 text-amber-400' : 'bg-blue-500/10 text-blue-400'
-                              }`}>
-                                {selectedFinding.severity}
-                              </span>
+                        <>
+                          {/* Tabs selector */}
+                          <div className="bg-slate-900 border border-slate-800 rounded-xl p-1.5 flex gap-2">
+                            <button
+                              onClick={() => setInspectorTab('code')}
+                              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                inspectorTab === 'code'
+                                  ? 'bg-slate-800 text-slate-100'
+                                  : 'text-slate-500 hover:text-slate-300'
+                              }`}
+                            >
+                              <BookOpen className="h-4 w-4" />
+                              <span>Code Viewer</span>
+                            </button>
+                            <button
+                              onClick={() => setInspectorTab('flow')}
+                              className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                inspectorTab === 'flow'
+                                  ? 'bg-slate-800 text-slate-100'
+                                  : 'text-slate-500 hover:text-slate-300'
+                              }`}
+                            >
+                              <Play className="h-4 w-4" />
+                              <span>Flow Graph</span>
+                            </button>
+                          </div>
+
+                          {/* Tab Content 1: Code Viewer */}
+                          {inspectorTab === 'code' && (
+                            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg space-y-4">
+                              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                <Code className="h-4 w-4 text-emerald-400" />
+                                <span>Source Inspector</span>
+                              </h3>
+
+                              <div className="h-96 w-full border border-slate-800 rounded-lg overflow-hidden relative">
+                                {fileLoading ? (
+                                  <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-slate-500 text-xs font-mono">
+                                    Loading file content...
+                                  </div>
+                                ) : (
+                                  <Editor
+                                    key={selectedFinding.id} // Forces re-mount to trigger auto-scroll
+                                    height="100%"
+                                    defaultLanguage="java"
+                                    theme="vs-dark"
+                                    value={fileContent}
+                                    onMount={handleEditorDidMount}
+                                    options={{
+                                      readOnly: true,
+                                      minimap: { enabled: false },
+                                      lineNumbers: 'on',
+                                      scrollBeyondLastLine: false,
+                                      fontSize: 12,
+                                    }}
+                                  />
+                                )}
+                              </div>
                             </div>
-                            <h3 className="text-md font-bold text-slate-100">{selectedFinding.message}</h3>
-                          </div>
+                          )}
 
-                          <div className="space-y-1 text-xs">
-                            <p className="text-slate-500 font-semibold">Location:</p>
-                            <p className="font-mono text-slate-300 break-all bg-slate-950 p-2.5 rounded border border-slate-800">
-                              {selectedFinding.filePath} : Line {selectedFinding.startLine}
-                            </p>
-                          </div>
+                          {/* Tab Content 2: React Flow Graph */}
+                          {inspectorTab === 'flow' && (
+                            <VulnerabilityFlowGraph
+                              ruleId={selectedFinding.ruleId}
+                              message={selectedFinding.message}
+                              filePath={selectedFinding.filePath}
+                              line={selectedFinding.startLine}
+                            />
+                          )}
 
-                          <div className="space-y-1.5 text-xs">
-                            <p className="text-slate-500 font-semibold flex items-center gap-1.5">
-                              <Eye className="h-4 w-4" />
-                              <span>Vulnerability Details:</span>
-                            </p>
-                            <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800">
-                              {selectedFinding.explanation || 'No detailed vulnerability description was generated.'}
-                            </p>
-                          </div>
+                          {/* Vulnerability Meta Info */}
+                          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg space-y-5">
+                            <div>
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="text-xs font-mono font-bold text-slate-400">{selectedFinding.ruleId}</span>
+                                <span className="text-xs font-bold text-slate-500 font-mono">CWE-89 / CWE-78 / CWE-22</span>
+                              </div>
+                              <h3 className="text-sm font-bold text-slate-100">{selectedFinding.message}</h3>
+                            </div>
 
-                          <div className="space-y-1.5 text-xs">
-                            <p className="text-slate-500 font-semibold flex items-center gap-1.5">
-                              <Code className="h-4 w-4" />
-                              <span>Remediation Advice:</span>
-                            </p>
-                            <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800 font-mono text-[10px]">
-                              For secure resolution, parameterize inputs or restrict file paths within bounds. Do not use dynamic variable concatenation.
-                            </p>
+                            <div className="space-y-1.5 text-xs">
+                              <p className="text-slate-500 font-semibold flex items-center gap-1.5">
+                                <Eye className="h-4 w-4" />
+                                <span>Vulnerability Details:</span>
+                              </p>
+                              <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800">
+                                {selectedFinding.explanation || 'Constructing dynamic parameters via concatenation allows user parameters to manipulate command statements, leading to potential Injection exploits.'}
+                              </p>
+                            </div>
                           </div>
-                        </div>
+                        </>
                       ) : (
-                        <div className="h-full flex flex-col items-center justify-center text-slate-500 py-12">
+                        <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center text-slate-500 min-h-[300px] flex flex-col items-center justify-center">
                           <Bug className="h-12 w-12 text-slate-800 mb-3" />
                           <p className="text-sm">Select a finding to inspect its AST taint logs and code remedies.</p>
                         </div>
