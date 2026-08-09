@@ -20,3 +20,8 @@ vulnera:
     refreshExpirationMs: 86400000 # 24 hours
   storage:
     projects-dir: ${VULNERA_PROJECTS_DIR:c:/vulnera/storage/projects}
+  ai:
+    provider: ${VULNERA_AI_PROVIDER:GEMINI}
+    gemini:
+      key: ${VULNERA_GEMINI_KEY:}
+      model: ${VULNERA_GEMINI_MODEL:gemini-3.5-flash-lite}

@@ -62,10 +62,22 @@ export const ProjectDetails: React.FC = () => {
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Inspector tabs: 'code' or 'flow'
-  const [inspectorTab, setInspectorTab] = useState<'code' | 'flow'>('code');
+  interface AiExplanation {
+    explanation: string;
+    risk: string;
+    remediation: string;
+    secureExample: string;
+    owaspReference: string;
+  }
+
+  // Inspector tabs: 'code' or 'flow' or 'ai'
+  const [inspectorTab, setInspectorTab] = useState<'code' | 'flow' | 'ai'>('code');
   const [fileContent, setFileContent] = useState<string>('');
   const [fileLoading, setFileLoading] = useState(false);
+
+  const [aiAdvice, setAiAdvice] = useState<AiExplanation | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   const fetchProjectDetails = async (selectLatestScan = false) => {
     try {
@@ -113,6 +125,30 @@ export const ProjectDetails: React.FC = () => {
     };
     fetchFile();
   }, [selectedFinding, id]);
+
+  // Reset AI Advisor state when selected finding changes
+  useEffect(() => {
+    setAiAdvice(null);
+    setAiError('');
+  }, [selectedFinding]);
+
+  // Fetch AI Advice when 'ai' tab is active and advice is empty
+  useEffect(() => {
+    const fetchAi = async () => {
+      if (inspectorTab !== 'ai' || !selectedFinding || aiAdvice) return;
+      setAiLoading(true);
+      setAiError('');
+      try {
+        const res = await api.get(`/api/scans/findings/${selectedFinding.id}/ai-explanation`);
+        setAiAdvice(res.data);
+      } catch (err: any) {
+        setAiError(err.response?.data?.message || 'Failed to fetch AI security recommendations.');
+      } finally {
+        setAiLoading(false);
+      }
+    };
+    fetchAi();
+  }, [inspectorTab, selectedFinding, aiAdvice]);
 
   const handleSelectScan = async (scanId: string) => {
     setLoading(true);
@@ -380,81 +416,178 @@ export const ProjectDetails: React.FC = () => {
                     <div className="space-y-6">
                       {selectedFinding ? (
                         <>
-                          {/* Tabs selector */}
-                          <div className="border-b border-slate-800 flex gap-6 px-1 mb-2">
-                            <button
-                              onClick={() => setInspectorTab('code')}
-                              className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
-                                inspectorTab === 'code'
-                                  ? 'border-emerald-500 text-slate-100'
-                                  : 'border-transparent text-slate-500 hover:text-slate-300'
-                              }`}
-                            >
-                              <span>Code Viewer</span>
-                            </button>
-                            <button
-                              onClick={() => setInspectorTab('flow')}
-                              className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
-                                inspectorTab === 'flow'
-                                  ? 'border-emerald-500 text-slate-100'
-                                  : 'border-transparent text-slate-500 hover:text-slate-300'
-                              }`}
-                            >
-                              <span>Flow Graph</span>
-                            </button>
-                          </div>
+                           {/* Tabs selector */}
+                           <div className="border-b border-slate-800 flex gap-6 px-1 mb-2">
+                             <button
+                               onClick={() => setInspectorTab('code')}
+                               className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
+                                 inspectorTab === 'code'
+                                   ? 'border-emerald-500 text-slate-100'
+                                   : 'border-transparent text-slate-500 hover:text-slate-300'
+                               }`}
+                             >
+                               <span>Code Viewer</span>
+                             </button>
+                             <button
+                               onClick={() => setInspectorTab('flow')}
+                               className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
+                                 inspectorTab === 'flow'
+                                   ? 'border-emerald-500 text-slate-100'
+                                   : 'border-transparent text-slate-500 hover:text-slate-300'
+                               }`}
+                             >
+                               <span>Flow Graph</span>
+                             </button>
+                             <button
+                               onClick={() => setInspectorTab('ai')}
+                               className={`pb-3 text-xs font-bold transition-all cursor-pointer border-b-2 -mb-[1px] ${
+                                 inspectorTab === 'ai'
+                                   ? 'border-emerald-500 text-slate-100'
+                                   : 'border-transparent text-slate-500 hover:text-slate-300'
+                               }`}
+                             >
+                               <span>AI Advisor</span>
+                             </button>
+                           </div>
 
-                          {/* Tab Content 1: Code Viewer */}
-                          {inspectorTab === 'code' && (
-                            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-                              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                                <Code className="h-4 w-4 text-emerald-400" />
-                                <span>Source Inspector</span>
-                              </h3>
+                           {/* Tab Content 1: Code Viewer */}
+                           {inspectorTab === 'code' && (
+                             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+                               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                 <Code className="h-4 w-4 text-emerald-400" />
+                                 <span>Source Inspector</span>
+                               </h3>
 
-                              <div className="h-96 w-full border border-slate-800 rounded-lg overflow-hidden relative">
-                                {fileLoading ? (
-                                  <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-slate-500 text-xs font-mono">
-                                    Loading file content...
-                                  </div>
-                                ) : (
-                                  <Editor
-                                    key={selectedFinding.id} // Forces re-mount to trigger auto-scroll
-                                    height="100%"
-                                    defaultLanguage="java"
-                                    theme="dark-modern"
-                                    value={fileContent}
-                                    beforeMount={handleEditorBeforeMount}
-                                    onMount={handleEditorDidMount}
-                                    options={{
-                                      readOnly: true,
-                                      minimap: { enabled: false },
-                                      lineNumbers: 'on',
-                                      scrollBeyondLastLine: false,
-                                      fontSize: 15,
-                                      lineHeight: 24,
-                                      fontFamily: "'Geist Mono', Consolas, monospace",
-                                      fontLigatures: true,
-                                      stickyScroll: { enabled: true },
-                                      bracketPairColorization: { enabled: true },
-                                      guides: { indentation: true },
-                                      smoothScrolling: true,
-                                    }}
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          )}
+                               <div className="h-96 w-full border border-slate-800 rounded-lg overflow-hidden relative">
+                                 {fileLoading ? (
+                                   <div className="absolute inset-0 flex items-center justify-center bg-slate-950 text-slate-500 text-xs font-mono">
+                                     Loading file content...
+                                   </div>
+                                 ) : (
+                                   <Editor
+                                     key={selectedFinding.id} // Forces re-mount to trigger auto-scroll
+                                     height="100%"
+                                     defaultLanguage="java"
+                                     theme="dark-modern"
+                                     value={fileContent}
+                                     beforeMount={handleEditorBeforeMount}
+                                     onMount={handleEditorDidMount}
+                                     options={{
+                                       readOnly: true,
+                                       minimap: { enabled: false },
+                                       lineNumbers: 'on',
+                                       scrollBeyondLastLine: false,
+                                       fontSize: 15,
+                                       lineHeight: 24,
+                                       fontFamily: "'Geist Mono', Consolas, monospace",
+                                       fontLigatures: true,
+                                       stickyScroll: { enabled: true },
+                                       bracketPairColorization: { enabled: true },
+                                       guides: { indentation: true },
+                                       smoothScrolling: true,
+                                     }}
+                                   />
+                                 )}
+                               </div>
+                             </div>
+                           )}
 
-                          {/* Tab Content 2: React Flow Graph */}
-                          {inspectorTab === 'flow' && (
-                            <VulnerabilityFlowGraph
-                              ruleId={selectedFinding.ruleId}
-                              message={selectedFinding.message}
-                              filePath={selectedFinding.filePath}
-                              line={selectedFinding.startLine}
-                            />
-                          )}
+                           {/* Tab Content 2: React Flow Graph */}
+                           {inspectorTab === 'flow' && (
+                             <VulnerabilityFlowGraph
+                               ruleId={selectedFinding.ruleId}
+                               message={selectedFinding.message}
+                               filePath={selectedFinding.filePath}
+                               line={selectedFinding.startLine}
+                             />
+                           )}
+
+                           {/* Tab Content 3: AI Advisor */}
+                           {inspectorTab === 'ai' && (
+                             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
+                               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                                 <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                                   <span>AI Security Advisor</span>
+                                 </h3>
+                                 <span className="text-[10px] font-mono text-emerald-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 uppercase">
+                                   Pluggable LLM
+                                 </span>
+                               </div>
+
+                               {aiLoading && (
+                                 <div className="py-12 flex flex-col items-center justify-center text-slate-500 font-mono text-xs gap-3">
+                                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-800 border-t-emerald-500"></div>
+                                   <span>Consulting secure coding guidelines...</span>
+                                 </div>
+                               )}
+
+                               {aiError && (
+                                 <div className="flex items-center gap-3 rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 text-xs text-rose-400 font-mono">
+                                   <AlertTriangle className="h-5 w-5 shrink-0" />
+                                   <span>{aiError}</span>
+                                 </div>
+                               )}
+
+                               {!aiLoading && !aiError && aiAdvice && (
+                                 <div className="space-y-6">
+                                   <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Vulnerability Analysis</p>
+                                     <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800">
+                                       {aiAdvice.explanation}
+                                     </p>
+                                   </div>
+
+                                   <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Risk Assessment</p>
+                                     <p className="text-rose-400 bg-rose-500/5 p-3 rounded border border-rose-500/10 font-medium">
+                                       {aiAdvice.risk}
+                                     </p>
+                                   </div>
+
+                                   <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Remediation Strategy</p>
+                                     <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800">
+                                       {aiAdvice.remediation}
+                                     </p>
+                                   </div>
+
+                                   <div className="space-y-2 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Secure Code Pattern</p>
+                                     <div className="h-64 w-full border border-slate-800 rounded-lg overflow-hidden relative">
+                                       <Editor
+                                         height="100%"
+                                         defaultLanguage="java"
+                                         theme="dark-modern"
+                                         value={aiAdvice.secureExample}
+                                         options={{
+                                           readOnly: true,
+                                           minimap: { enabled: false },
+                                           lineNumbers: 'on',
+                                           scrollBeyondLastLine: false,
+                                           fontSize: 14,
+                                           lineHeight: 22,
+                                           fontFamily: "'Geist Mono', Consolas, monospace",
+                                           fontLigatures: true,
+                                           stickyScroll: { enabled: false },
+                                           bracketPairColorization: { enabled: true },
+                                           guides: { indentation: true },
+                                           smoothScrolling: true,
+                                         }}
+                                       />
+                                     </div>
+                                   </div>
+
+                                   <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Reference Specifications</p>
+                                     <p className="text-slate-400 bg-slate-950 p-3 rounded border border-slate-800 font-mono text-[10px]">
+                                       {aiAdvice.owaspReference}
+                                     </p>
+                                   </div>
+                                 </div>
+                               )}
+                             </div>
+                           )}
 
                           {/* Vulnerability Meta Info */}
                           <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg space-y-5">
