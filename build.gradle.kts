@@ -26,6 +26,9 @@ dependencies {
     // Swagger/OpenAPI support
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0")
 
+    // PDF Generation
+    implementation("com.github.librepdf:openpdf:2.0.3")
+
     // JWT support
     implementation("io.jsonwebtoken:jjwt-api:0.12.5")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.5")

@@ -15,7 +15,8 @@ import {
   Clock, 
   Eye, 
   Code,
-  Search
+  Search,
+  Download
 } from 'lucide-react';
 
 interface Finding {
@@ -78,6 +79,44 @@ export const ProjectDetails: React.FC = () => {
   const [aiAdvice, setAiAdvice] = useState<AiExplanation | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+
+  const [downloading, setDownloading] = useState<string | null>(null);
+
+  const handleDownloadReport = async (format: string) => {
+    if (!selectedScan) return;
+    setDownloading(format);
+    try {
+      const res = await api.get(`/api/scans/${selectedScan.id}/report`, {
+        params: { format },
+        responseType: 'blob'
+      });
+      
+      const blob = new Blob([res.data], { type: (res.headers['content-type'] as string) || undefined });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      const contentDisposition = res.headers['content-disposition'] as string;
+      let filename = `vulnera-report-${selectedScan.id}.${format.toLowerCase()}`;
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch && filenameMatch.length > 1) {
+          filename = filenameMatch[1];
+        }
+      }
+      
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download report', err);
+      setError('Failed to download security report.');
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   const fetchProjectDetails = async (selectLatestScan = false) => {
     try {
@@ -368,6 +407,44 @@ export const ProjectDetails: React.FC = () => {
                         <option value="MEDIUM">Medium</option>
                         <option value="LOW">Low</option>
                       </select>
+
+                      <div className="flex items-center gap-1.5 border border-slate-800 bg-slate-950 rounded-lg px-2 py-1.5 text-xs text-slate-300 font-semibold">
+                        <Download className="h-3.5 w-3.5 text-emerald-400" />
+                        <span className="text-[10px] text-slate-500 uppercase tracking-wider mr-1">
+                          {downloading ? 'Preparing...' : 'Report:'}
+                        </span>
+                        <button
+                          disabled={downloading !== null}
+                          onClick={() => handleDownloadReport('PDF')}
+                          className="hover:text-emerald-400 cursor-pointer disabled:text-slate-600 transition-colors px-1"
+                        >
+                          PDF
+                        </button>
+                        <span className="text-slate-700">|</span>
+                        <button
+                          disabled={downloading !== null}
+                          onClick={() => handleDownloadReport('HTML')}
+                          className="hover:text-emerald-400 cursor-pointer disabled:text-slate-600 transition-colors px-1"
+                        >
+                          HTML
+                        </button>
+                        <span className="text-slate-700">|</span>
+                        <button
+                          disabled={downloading !== null}
+                          onClick={() => handleDownloadReport('CSV')}
+                          className="hover:text-emerald-400 cursor-pointer disabled:text-slate-600 transition-colors px-1"
+                        >
+                          CSV
+                        </button>
+                        <span className="text-slate-700">|</span>
+                        <button
+                          disabled={downloading !== null}
+                          onClick={() => handleDownloadReport('JSON')}
+                          className="hover:text-emerald-400 cursor-pointer disabled:text-slate-600 transition-colors px-1"
+                        >
+                          JSON
+                        </button>
+                      </div>
                     </div>
                   </div>
 

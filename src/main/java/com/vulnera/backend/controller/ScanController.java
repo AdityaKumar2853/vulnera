@@ -8,6 +8,7 @@ import com.vulnera.backend.entity.Project;
 import com.vulnera.backend.repository.FindingRepository;
 import com.vulnera.backend.security.UserPrincipal;
 import com.vulnera.backend.service.AiService;
+import com.vulnera.backend.service.ReportGeneratorService;
 import com.vulnera.backend.service.ScanService;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,11 +39,17 @@ public class ScanController {
     private final ScanService scanService;
     private final FindingRepository findingRepository;
     private final AiService aiService;
+    private final ReportGeneratorService reportGeneratorService;
 
-    public ScanController(ScanService scanService, FindingRepository findingRepository, AiService aiService) {
+    public ScanController(
+            ScanService scanService,
+            FindingRepository findingRepository,
+            AiService aiService,
+            ReportGeneratorService reportGeneratorService) {
         this.scanService = scanService;
         this.findingRepository = findingRepository;
         this.aiService = aiService;
+        this.reportGeneratorService = reportGeneratorService;
     }
 
     @PostMapping("/api/scans")
@@ -162,5 +169,60 @@ public class ScanController {
         );
         
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/api/scans/{id}/report")
+    @Operation(summary = "Download vulnerability report", description = "Generates a security audit report in PDF, HTML, CSV, or JSON format.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Report generated and downloaded successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid format parameter"),
+            @ApiResponse(responseCode = "404", description = "Specified scan ID does not exist")
+    })
+    public ResponseEntity<byte[]> downloadReport(
+            @Parameter(description = "UUID of the scan run", required = true)
+            @PathVariable UUID id,
+            @Parameter(description = "Report file format (PDF, HTML, CSV, JSON)", required = true)
+            @RequestParam(defaultValue = "PDF") String format) {
+        log.info("REST request to generate scan report in format: {} for Scan ID: {}", format, id);
+        
+        com.vulnera.backend.dto.ReportDto reportData = reportGeneratorService.compileReportData(id);
+        
+        byte[] content;
+        String contentType;
+        String extension;
+        
+        String upperFormat = format.toUpperCase();
+        switch (upperFormat) {
+            case "PDF":
+                content = reportGeneratorService.generatePdfReport(reportData);
+                contentType = "application/pdf";
+                extension = "pdf";
+                break;
+            case "HTML":
+                content = reportGeneratorService.generateHtmlReport(reportData);
+                contentType = "text/html; charset=UTF-8";
+                extension = "html";
+                break;
+            case "CSV":
+                content = reportGeneratorService.generateCsvReport(reportData);
+                contentType = "text/csv; charset=UTF-8";
+                extension = "csv";
+                break;
+            case "JSON":
+                content = reportGeneratorService.generateJsonReport(reportData);
+                contentType = "application/json; charset=UTF-8";
+                extension = "json";
+                break;
+            default:
+                throw new com.vulnera.backend.exception.BadRequestException("Unsupported report format: " + format + ". Supported values are PDF, HTML, CSV, JSON.");
+        }
+        
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.parseMediaType(contentType));
+        headers.setContentDisposition(org.springframework.http.ContentDisposition.builder("attachment")
+                .filename("vulnera-report-" + id + "." + extension)
+                .build());
+        
+        return new ResponseEntity<>(content, headers, HttpStatus.OK);
     }
 }
