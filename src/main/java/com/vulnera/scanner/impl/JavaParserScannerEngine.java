@@ -53,9 +53,27 @@ public class JavaParserScannerEngine implements ScannerEngine {
             return findings;
         }
 
+        Path targetDirPath = directory.toPath().toAbsolutePath().normalize();
+
         try (Stream<Path> walk = Files.walk(directory.toPath())) {
             List<File> javaFiles = walk
                     .filter(Files::isRegularFile)
+                    .filter(path -> {
+                        Path absolutePath = path.toAbsolutePath().normalize();
+                        try {
+                            Path relative = targetDirPath.relativize(absolutePath);
+                            for (Path part : relative) {
+                                String name = part.toString();
+                                if ("storage".equals(name) || "build".equals(name) || "out".equals(name) ||
+                                    ".git".equals(name) || ".gradle".equals(name) || "node_modules".equals(name)) {
+                                    return false;
+                                }
+                            }
+                        } catch (IllegalArgumentException e) {
+                            // Path is not relative to target dir, skip filter
+                        }
+                        return true;
+                    })
                     .filter(path -> path.toString().endsWith(".java"))
                     .map(Path::toFile)
                     .collect(Collectors.toList());

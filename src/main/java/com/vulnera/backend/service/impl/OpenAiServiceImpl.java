@@ -43,7 +43,9 @@ public class OpenAiServiceImpl implements AiService {
             "  \"risk\": \"Severity rating and the specific impact if exploited\",\n" +
             "  \"remediation\": \"Step-by-step description of how to fix this vulnerability secure-by-default\",\n" +
             "  \"secureExample\": \"Corrected Java code snippet using secure patterns (e.g. prepared statement, path bounds)\",\n" +
-            "  \"owaspReference\": \"OWASP Top 10 category name and hyperlink reference\"\n" +
+            "  \"owaspReference\": \"OWASP Top 10 category name and hyperlink reference\",\n" +
+            "  \"exploitationScenario\": \"Theoretical explanation showing how an attacker could exploit this vulnerability, including sample HTTP inputs, query payloads, or attack paths\",\n" +
+            "  \"reproductionSteps\": \"Step-by-step instructions to safely test, trace, and verify the vulnerability in a local development sandbox environment\"\n" +
             "}\n" +
             "Do not include any wrapping markdown formatting (such as ```json) outside the JSON. Return only the raw JSON string.",
             ruleId, message, codeSnippet

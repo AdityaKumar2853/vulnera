@@ -69,6 +69,8 @@ export const ProjectDetails: React.FC = () => {
     remediation: string;
     secureExample: string;
     owaspReference: string;
+    exploitationScenario: string;
+    reproductionSteps: string;
   }
 
   // Inspector tabs: 'code' or 'flow' or 'ai'
@@ -623,9 +625,23 @@ export const ProjectDetails: React.FC = () => {
                                    </div>
 
                                    <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Theoretical Exploit Scenario</p>
+                                     <p className="text-amber-400 bg-amber-500/5 p-3.5 rounded border border-amber-500/10 leading-relaxed font-sans">
+                                       {aiAdvice.exploitationScenario}
+                                     </p>
+                                   </div>
+
+                                   <div className="space-y-1.5 text-xs">
                                      <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Remediation Strategy</p>
                                      <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800">
                                        {aiAdvice.remediation}
+                                     </p>
+                                   </div>
+
+                                   <div className="space-y-1.5 text-xs">
+                                     <p className="text-slate-500 font-semibold uppercase font-mono tracking-wider text-[10px]">Local Sandbox Reproduction</p>
+                                     <p className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded border border-slate-800 font-mono whitespace-pre-line">
+                                       {aiAdvice.reproductionSteps}
                                      </p>
                                    </div>
 

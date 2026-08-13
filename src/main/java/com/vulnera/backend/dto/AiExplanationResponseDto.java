@@ -10,6 +10,8 @@ public class AiExplanationResponseDto implements Serializable {
     private String remediation;
     private String secureExample;
     private String owaspReference;
+    private String exploitationScenario;
+    private String reproductionSteps;
 
     public AiExplanationResponseDto() {}
 
@@ -19,6 +21,16 @@ public class AiExplanationResponseDto implements Serializable {
         this.remediation = remediation;
         this.secureExample = secureExample;
         this.owaspReference = owaspReference;
+    }
+
+    public AiExplanationResponseDto(String explanation, String risk, String remediation, String secureExample, String owaspReference, String exploitationScenario, String reproductionSteps) {
+        this.explanation = explanation;
+        this.risk = risk;
+        this.remediation = remediation;
+        this.secureExample = secureExample;
+        this.owaspReference = owaspReference;
+        this.exploitationScenario = exploitationScenario;
+        this.reproductionSteps = reproductionSteps;
     }
 
     public String getExplanation() {
@@ -59,5 +71,21 @@ public class AiExplanationResponseDto implements Serializable {
 
     public void setOwaspReference(String owaspReference) {
         this.owaspReference = owaspReference;
+    }
+
+    public String getExploitationScenario() {
+        return exploitationScenario;
+    }
+
+    public void setExploitationScenario(String exploitationScenario) {
+        this.exploitationScenario = exploitationScenario;
+    }
+
+    public String getReproductionSteps() {
+        return reproductionSteps;
+    }
+
+    public void setReproductionSteps(String reproductionSteps) {
+        this.reproductionSteps = reproductionSteps;
     }
 }
